@@ -1,4 +1,6 @@
-version: '3.8'
+# Fixed project name: otherwise Compose uses the folder name ("backend"),
+# which collides with any other project in a folder of the same name.
+name: neural-art
 
 services:
   redis:
@@ -16,7 +18,8 @@ services:
         POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
         POSTGRES_DB: ${POSTGRES_DB}
       ports:
-        - "127.0.0.1:5432:5432"
+        # Host port for Alembic/psql from your machine; change it if 5432 is taken.
+        - "127.0.0.1:${POSTGRES_HOST_PORT:-5432}:5432"
       volumes:
         - postgres_data:/var/lib/postgresql/data
       restart: always

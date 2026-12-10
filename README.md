@@ -98,6 +98,9 @@ Create a `.env.local` file in the `frontend/` directory with the following varia
 ```env
 # URL where your FastAPI backend is running
 NEXT_PUBLIC_API_URL=
+# Set to true to enable generating, login, etc. When unset, the site shows a
+# "service unavailable" banner and disables every action that calls the API.
+NEXT_PUBLIC_BACKEND_AVAILABLE=true
 ```
 
 ### Running the Application
@@ -126,6 +129,15 @@ This will start:
 > python ml_engine/download_model.py
 > ```
 > Tests: `TESTING=1 PYTHONPATH=. pytest` (from `backend/`).
+
+> **Port 5432 already in use?** Set `POSTGRES_HOST_PORT=5433` (or any free port) in `backend/.env`, and use the same port in `DATABASE_URL` for running Alembic from your machine.
+
+#### Checking memory usage
+To see how much RAM the stack uses while generating images (useful for sizing a server), run this from the repo root while the containers are up:
+```bash
+python3 backend/scripts/memwatch.py
+```
+It samples every container 10 times a second, shows usage live, and prints each container's peak when you press Ctrl+C. For reference, the whole stack peaks at about 500 MB, and jobs are processed one at a time.
 
 #### 2. Start the Frontend
 In a new terminal, navigate to the frontend directory:

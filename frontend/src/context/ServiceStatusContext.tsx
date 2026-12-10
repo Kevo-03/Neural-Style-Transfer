@@ -18,12 +18,12 @@ interface ServiceStatusContextType {
 const ServiceStatusContext = createContext<ServiceStatusContextType | undefined>(undefined);
 
 /**
- * Flip back to `true` once the backend is hosted again — every action that calls
- * the API is gated on this, and the banner in the layout is driven by it too.
+ * Every action that calls the API is gated on this, and the banner in the
+ * layout is driven by it too. Set NEXT_PUBLIC_BACKEND_AVAILABLE=true (in
+ * .env.local, or in Vercel once the backend is hosted again) to enable them.
+ * Defaults to false so deployments without the variable keep the banner.
  */
-// Explicitly typed as `boolean` so TypeScript keeps both branches live rather
-// than narrowing to the `false` literal and treating the rest as dead code.
-export const BACKEND_AVAILABLE: boolean = false;
+export const BACKEND_AVAILABLE: boolean = process.env.NEXT_PUBLIC_BACKEND_AVAILABLE === "true";
 
 /** Styling for controls that are switched off while the backend is down. */
 export const DISABLED_ACTION_CLASS = "opacity-50 cursor-not-allowed hover:opacity-50";
