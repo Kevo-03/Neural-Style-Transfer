@@ -1,0 +1,13 @@
+# Never bake secrets or local data into the image
+.env
+.env.*
+venv/
+media/
+ml_engine/input/
+ml_engine/output/
+# Model is downloaded + checksummed inside the Dockerfile
+ml_engine/models/
+**/__pycache__/
+.pytest_cache/
+.DS_Store
+docker-compose.override.yml

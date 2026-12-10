@@ -7,7 +7,7 @@ from fastapi.security import OAuth2PasswordRequestForm
 from app.schemas import UserCreate, UserResponse, Token
 from app.security import get_password_hash, create_access_token, verify_password
 from app.dependencies import get_current_user
-from app.storage import delete_from_spaces
+from app.storage import delete_file
 from app.config import settings
 from datetime import timedelta
 from typing import Annotated
@@ -98,12 +98,9 @@ def delete_user_account(
     user_images = session.exec(statement).all()
 
     for image in user_images:
-        if image.result_path:
-            delete_from_spaces(image.result_path)
-        if image.content_path:
-            delete_from_spaces(image.content_path)
-        if image.style_path:
-            delete_from_spaces(image.style_path)
+        delete_file(image.result_path)
+        delete_file(image.content_path)
+        delete_file(image.style_path)
 
         session.delete(image)
 
@@ -118,4 +115,4 @@ def delete_user_account(
         samesite="lax"
     )
 
-    return {"message": "Account and all associated cloud data successfully deleted."}
+    return {"message": "Account and all associated data successfully deleted."}

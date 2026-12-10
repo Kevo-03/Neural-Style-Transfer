@@ -1,6 +1,4 @@
 import pytest
-import boto3
-from moto import mock_aws
 from unittest.mock import patch, MagicMock
 from fastapi.testclient import TestClient
 from sqlmodel import Session, SQLModel, create_engine
@@ -83,28 +81,17 @@ def second_authenticated_client_fixture(session: Session):
     client = TestClient(app)
     return _signup_and_login(client, "user_b")
 
-# ── moto S3 mock (DigitalOcean Spaces) ───────────────────────────────────
+# ── local file storage ───────────────────────────────────────────────────
 
-MOCK_SPACE_NAME = "test-bucket"
-MOCK_SPACE_REGION = "nyc3"
+@pytest.fixture(autouse=True, name="storage")
+def storage_fixture(tmp_path, monkeypatch):
+    """Point local storage at a per-test temp dir. Yields the storage root."""
+    from app.config import settings
 
-@pytest.fixture(name="mock_spaces")
-def mock_spaces_fixture():
-    """Mock S3 backend via moto. Patches app.storage.s3_client and settings."""
-    with mock_aws():
-        mock_client = boto3.client("s3", region_name=MOCK_SPACE_REGION)
-        mock_client.create_bucket(
-            Bucket=MOCK_SPACE_NAME,
-            CreateBucketConfiguration={"LocationConstraint": MOCK_SPACE_REGION},
-        )
-
-        mock_settings = MagicMock()
-        mock_settings.do_space_name = MOCK_SPACE_NAME
-        mock_settings.do_space_region = MOCK_SPACE_REGION
-
-        with patch("app.storage.s3_client", mock_client), \
-             patch("app.storage.settings", mock_settings):
-            yield mock_client
+    root = tmp_path / "media"
+    monkeypatch.setattr(settings, "storage_dir", str(root))
+    monkeypatch.setattr(settings, "public_api_url", None)
+    yield root
 
 # ── Celery eager mode ────────────────────────────────────────────────────
 
@@ -121,7 +108,7 @@ def celery_eager_fixture():
 
     @celery_app.task(name="generate_art")
     def mock_generate_art(content_url, style_url, image_id=None, is_public=False):
-        return {"status": "completed", "result_url": "result/mock_output.jpg"}
+        return {"status": "completed", "result_key": "temp-public/results/mock_output.jpg"}
 
     original_backend = celery_app.conf.result_backend
     celery_app.conf.update(
@@ -135,8 +122,12 @@ def celery_eager_fixture():
     celery_app.__dict__.pop("_backend", None)
 
     def eager_send_task(name, args=None, kwargs=None, **opts):
-        task = celery_app.tasks[name]
-        return task.apply(args=args, kwargs=kwargs)
+        # Call the mock directly rather than looking it up via
+        # celery_app.tasks[name]: Celery tasks are shared across apps, so the
+        # real worker task (registered when celery_worker is imported by
+        # other tests) can shadow the mock depending on finalization order.
+        assert name == "generate_art"
+        return mock_generate_art.apply(args=args, kwargs=kwargs)
 
     with patch.object(celery_app, "send_task", side_effect=eager_send_task):
         yield celery_app

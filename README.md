@@ -29,7 +29,7 @@ A full-stack, AI-powered web application that allows users to apply neural style
 
 ### Backend
 - **API Framework:** [FastAPI](https://fastapi.tiangolo.com/)
-- **Machine Learning:** TensorFlow & TensorFlow Hub
+- **Machine Learning:** [ONNX Runtime](https://onnxruntime.ai/) running Google Magenta's arbitrary image stylization model (converted from TensorFlow, ~300 MB peak RAM)
 - **Task Queue:** Celery with Redis broker
 - **Database:** PostgreSQL (with SQLModel for ORM)
 - **Authentication:** PyJWT, Argon2 (Password Hashing)
@@ -37,8 +37,7 @@ A full-stack, AI-powered web application that allows users to apply neural style
 ### Infrastructure
 - ** Docker & Docker Compose (Containerization)
 - ** Nginx (Reverse Proxy & Max Body Size configuration for large uploads)
-- ** DigitalOcean Droplet (Hosting)
-- ** DigitalOcean Spaces (Object Storage / CDN)
+- ** Local disk storage for uploads and results (shared Docker volume), served via signed, expiring URLs
 
 ## Features
 - **Neural Style Transfer:** Process content images with style images using pre-trained deep learning models.
@@ -78,13 +77,20 @@ DATABASE_URL=
 # Redis Broker Configuration
 REDIS_URL=
 
-# S3 Compatible Object Storage (e.g., DigitalOcean Spaces, AWS S3)
-# Note: You MUST have an S3 compatible storage bucket to handle image uploads and processed results.
-DO_SPACE_NAME=
-DO_SPACE_REGION=
-DO_ACCESS_KEY=
-DO_SECRET_KEY=
+# Local file storage (all optional)
+# Directory for uploads and generated images. The API and the Celery worker
+# must share it. docker-compose sets it to /app/media on a shared volume.
+STORAGE_DIR=media
+# Public URL of the API, used to build image links (e.g. https://api.example.com).
+# Leave unset to derive it from the incoming request.
+PUBLIC_API_URL=
+# How long signed image links stay valid, in seconds.
+FILE_URL_EXPIRE_SECONDS=3600
+# Anonymous ("try it") results are deleted after this many hours.
+PUBLIC_FILE_TTL_HOURS=24
 ```
+
+No cloud storage account is needed: images are stored on the local disk of whichever machine runs the backend.
 
 #### Frontend
 Create a `.env.local` file in the `frontend/` directory with the following variables:
@@ -92,6 +98,9 @@ Create a `.env.local` file in the `frontend/` directory with the following varia
 ```env
 # URL where your FastAPI backend is running
 NEXT_PUBLIC_API_URL=
+# Set to true to enable generating, login, etc. When unset, the site shows a
+# "service unavailable" banner and disables every action that calls the API.
+NEXT_PUBLIC_BACKEND_AVAILABLE=true
 ```
 
 ### Running the Application
@@ -105,6 +114,8 @@ Create a `.env` file from any example templates provided, or ensure you have val
 ```bash
 docker-compose up --build
 ```
+The Docker build downloads the style transfer model (~93 MB, checksum-verified) automatically.
+
 This will start:
 - FastAPI Web Server on `http://localhost:8000`
 - PostgreSQL Database (`nst_db`)
@@ -112,6 +123,21 @@ This will start:
 - Celery Task Worker (`nst_worker`)
 
 *You can check the API documentation by visiting `http://localhost:8000/docs` once running.*
+
+> **Running the backend outside Docker** (or with the dev `docker-compose.override.yml`, which mounts your local folder over the image): download the model once with
+> ```bash
+> python ml_engine/download_model.py
+> ```
+> Tests: `TESTING=1 PYTHONPATH=. pytest` (from `backend/`).
+
+> **Port 5432 already in use?** Set `POSTGRES_HOST_PORT=5433` (or any free port) in `backend/.env`, and use the same port in `DATABASE_URL` for running Alembic from your machine.
+
+#### Checking memory usage
+To see how much RAM the stack uses while generating images (useful for sizing a server), run this from the repo root while the containers are up:
+```bash
+python3 backend/scripts/memwatch.py
+```
+It samples every container 10 times a second, shows usage live, and prints each container's peak when you press Ctrl+C. For reference, the whole stack peaks at about 500 MB, and jobs are processed one at a time.
 
 #### 2. Start the Frontend
 In a new terminal, navigate to the frontend directory:
@@ -134,7 +160,7 @@ The frontend will become available at `http://localhost:3000`.
 NST/
 ├── backend/
 │   ├── app/                # FastAPI application (routers, auth, db models)
-│   ├── ml_engine/          # Neural Style Transfer scripts & model logic
+│   ├── ml_engine/          # Style transfer engine (ONNX Runtime), model download & conversion scripts
 │   ├── celery_worker.py    # Celery worker configuration
 │   ├── docker-compose.yml  # Container orchestration
 │   ├── requirements.txt    # Python dependencies
@@ -145,3 +171,9 @@ NST/
     ├── package.json        # Node dependencies and scripts
     └── tailwind.config.ts  # Tailwind specifications
 ```
+
+## Model & License
+
+The application code is released under the [MIT License](LICENSE).
+
+Style transfer uses Google Magenta's [`arbitrary-image-stylization-v1-256`](https://www.kaggle.com/models/google/arbitrary-image-stylization-v1) model (Apache 2.0), converted to ONNX with weights unchanged. See [`backend/ml_engine/MODEL_NOTICE.md`](backend/ml_engine/MODEL_NOTICE.md) for attribution and details, and [`convert_to_onnx.py`](backend/ml_engine/convert_to_onnx.py) to reproduce the conversion yourself. This project is not affiliated with Google.

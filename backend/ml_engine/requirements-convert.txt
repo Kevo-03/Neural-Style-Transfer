@@ -1,0 +1,6 @@
+# Only for ml_engine/convert_to_onnx.py — NOT needed to run the app.
+# tf2onnx lags behind TensorFlow releases, hence the older pins.
+tensorflow==2.15.1
+numpy<2
+tf2onnx==1.17.0
+onnx==1.16.2
