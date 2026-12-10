@@ -29,7 +29,7 @@ A full-stack, AI-powered web application that allows users to apply neural style
 
 ### Backend
 - **API Framework:** [FastAPI](https://fastapi.tiangolo.com/)
-- **Machine Learning:** TensorFlow & TensorFlow Hub
+- **Machine Learning:** [ONNX Runtime](https://onnxruntime.ai/) running Google Magenta's arbitrary image stylization model (converted from TensorFlow, ~300 MB peak RAM)
 - **Task Queue:** Celery with Redis broker
 - **Database:** PostgreSQL (with SQLModel for ORM)
 - **Authentication:** PyJWT, Argon2 (Password Hashing)
@@ -111,6 +111,8 @@ Create a `.env` file from any example templates provided, or ensure you have val
 ```bash
 docker-compose up --build
 ```
+The Docker build downloads the style transfer model (~93 MB, checksum-verified) automatically.
+
 This will start:
 - FastAPI Web Server on `http://localhost:8000`
 - PostgreSQL Database (`nst_db`)
@@ -118,6 +120,12 @@ This will start:
 - Celery Task Worker (`nst_worker`)
 
 *You can check the API documentation by visiting `http://localhost:8000/docs` once running.*
+
+> **Running the backend outside Docker** (or with the dev `docker-compose.override.yml`, which mounts your local folder over the image): download the model once with
+> ```bash
+> python ml_engine/download_model.py
+> ```
+> Tests: `TESTING=1 PYTHONPATH=. pytest` (from `backend/`).
 
 #### 2. Start the Frontend
 In a new terminal, navigate to the frontend directory:
@@ -140,7 +148,7 @@ The frontend will become available at `http://localhost:3000`.
 NST/
 ├── backend/
 │   ├── app/                # FastAPI application (routers, auth, db models)
-│   ├── ml_engine/          # Neural Style Transfer scripts & model logic
+│   ├── ml_engine/          # Style transfer engine (ONNX Runtime), model download & conversion scripts
 │   ├── celery_worker.py    # Celery worker configuration
 │   ├── docker-compose.yml  # Container orchestration
 │   ├── requirements.txt    # Python dependencies
@@ -151,3 +159,9 @@ NST/
     ├── package.json        # Node dependencies and scripts
     └── tailwind.config.ts  # Tailwind specifications
 ```
+
+## Model & License
+
+The application code is released under the [MIT License](LICENSE).
+
+Style transfer uses Google Magenta's [`arbitrary-image-stylization-v1-256`](https://www.kaggle.com/models/google/arbitrary-image-stylization-v1) model (Apache 2.0), converted to ONNX with weights unchanged. See [`backend/ml_engine/MODEL_NOTICE.md`](backend/ml_engine/MODEL_NOTICE.md) for attribution and details, and [`convert_to_onnx.py`](backend/ml_engine/convert_to_onnx.py) to reproduce the conversion yourself. This project is not affiliated with Google.

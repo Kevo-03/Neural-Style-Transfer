@@ -2,7 +2,7 @@ version: '3.8'
 
 services:
   redis:
-    image: redis/redis-stack:latest
+    image: redis:7-alpine
     container_name: nst_redis
     volumes:
       - redis_data:/data
@@ -41,7 +41,7 @@ services:
   worker:
       build: .
       container_name: nst_worker
-      command: celery -A celery_worker.celery_app worker --loglevel=info
+      command: celery -A celery_worker.celery_app worker --loglevel=info --concurrency=1
       env_file:
         - .env
       environment:

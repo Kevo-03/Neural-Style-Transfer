@@ -10,8 +10,8 @@ pydantic_settings==2.13.1
 PyJWT==2.11.0
 python-dotenv==1.2.1
 sqlmodel==0.0.37
-tensorflow==2.20.0
-tensorflow_hub==0.16.1
+onnxruntime==1.23.2
+simplejpeg==1.10.1
 
 uvicorn==0.40.0
 psycopg2-binary==2.9.9
