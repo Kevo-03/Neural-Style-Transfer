@@ -37,8 +37,7 @@ A full-stack, AI-powered web application that allows users to apply neural style
 ### Infrastructure
 - ** Docker & Docker Compose (Containerization)
 - ** Nginx (Reverse Proxy & Max Body Size configuration for large uploads)
-- ** DigitalOcean Droplet (Hosting)
-- ** DigitalOcean Spaces (Object Storage / CDN)
+- ** Local disk storage for uploads and results (shared Docker volume), served via signed, expiring URLs
 
 ## Features
 - **Neural Style Transfer:** Process content images with style images using pre-trained deep learning models.
@@ -78,13 +77,20 @@ DATABASE_URL=
 # Redis Broker Configuration
 REDIS_URL=
 
-# S3 Compatible Object Storage (e.g., DigitalOcean Spaces, AWS S3)
-# Note: You MUST have an S3 compatible storage bucket to handle image uploads and processed results.
-DO_SPACE_NAME=
-DO_SPACE_REGION=
-DO_ACCESS_KEY=
-DO_SECRET_KEY=
+# Local file storage (all optional)
+# Directory for uploads and generated images. The API and the Celery worker
+# must share it. docker-compose sets it to /app/media on a shared volume.
+STORAGE_DIR=media
+# Public URL of the API, used to build image links (e.g. https://api.example.com).
+# Leave unset to derive it from the incoming request.
+PUBLIC_API_URL=
+# How long signed image links stay valid, in seconds.
+FILE_URL_EXPIRE_SECONDS=3600
+# Anonymous ("try it") results are deleted after this many hours.
+PUBLIC_FILE_TTL_HOURS=24
 ```
+
+No cloud storage account is needed: images are stored on the local disk of whichever machine runs the backend.
 
 #### Frontend
 Create a `.env.local` file in the `frontend/` directory with the following variables:

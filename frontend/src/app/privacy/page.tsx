@@ -29,7 +29,7 @@ export default function PrivacyPolicy() {
                     <section>
                         <h2 className="text-xl font-bold text-white mb-2">3. Data Storage and Security</h2>
                         <p className="leading-relaxed">
-                            Your data is hosted securely on DigitalOcean servers. Passwords are cryptographically hashed using industry-standard algorithms, and all image uploads are transmitted over encrypted connections (HTTPS). We use secure, HTTP-only cookies to manage your active sessions.
+                            Your data is stored on the servers that run this application and is never shared with third-party storage providers. Passwords are cryptographically hashed using industry-standard algorithms, and all image uploads are transmitted over encrypted connections (HTTPS). We use secure, HTTP-only cookies to manage your active sessions.
                         </p>
                     </section>
 

@@ -16,6 +16,7 @@ backend/ml_engine/models/
 backend/ml_engine/input/
 backend/ml_engine/output/
 backend/static/
+backend/media/
 *.pth
 
 *.db

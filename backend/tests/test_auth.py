@@ -68,7 +68,7 @@ def test_get_me_authenticated(client):
     assert response.json()["username"] == "authuser"
 
 # --- 4. ACCOUNT DELETION TEST ---
-@patch("app.routers.auth.delete_from_spaces")
+@patch("app.routers.auth.delete_file")
 def test_delete_user_account(mock_delete, client, session):
     client.post("/auth/signup", json={"username": "deleteuser", "password": "longpassword"})
     login_res = client.post("/auth/login", data={"username": "deleteuser", "password": "longpassword"})
@@ -79,7 +79,7 @@ def test_delete_user_account(mock_delete, client, session):
     response = client.delete("/auth/account")
 
     assert response.status_code == 200
-    assert response.json()["message"] == "Account and all associated cloud data successfully deleted."
+    assert response.json()["message"] == "Account and all associated data successfully deleted."
 
     user_in_db = session.exec(select(User).where(User.username == "deleteuser")).first()
     assert user_in_db is None
@@ -88,7 +88,7 @@ def test_delete_user_account(mock_delete, client, session):
     assert "access_token=" in set_cookie
     assert "Max-Age=0" in set_cookie or "expires=" in set_cookie.lower()
 
-@patch("app.routers.auth.delete_from_spaces")
+@patch("app.routers.auth.delete_file")
 def test_delete_user_account_with_images(mock_delete, client, session):
     client.post("/auth/signup", json={"username": "has_images", "password": "longpassword"})
     login_res = client.post("/auth/login", data={"username": "has_images", "password": "longpassword"})
